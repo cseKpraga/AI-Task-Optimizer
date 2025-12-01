@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - AI Task Optimizer</title>
+    <link rel="stylesheet" href="static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-brand">🤖 AI Task Optimizer</div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="add_task.html">Add Task</a></li>
+                <li><a href="view_tasks.html">Tasks</a></li>
+                <li><a href="recommendations.html">Recommendations</a></li>
+                <li><a href="schedule.html">Schedule</a></li>
+                <li><a href="analytics.html">Analytics</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="analytics-section">
+            <h1>📊 Analytics Dashboard</h1>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3>Total Tasks</h3>
+                    <p id="totalTasks" style="font-size: 2em; color: #0066cc;">-</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Completed</h3>
+                    <p id="completedTasks" style="font-size: 2em; color: #00aa00;">-</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Completion Rate</h3>
+                    <p id="completionRate" style="font-size: 2em; color: #ff6600;">-</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Avg Priority</h3>
+                    <p id="avgPriority" style="font-size: 2em; color: #9900cc;">-</p>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Priority Distribution</h3>
+                    <canvas id="priorityChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Urgency Levels</h3>
+                    <canvas id="urgencyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Task Creation Timeline (7 days)</h3>
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </section>
+    </main>
+
+    <script src="static/js/main.js"></script>
+    <script>
+        let priorityChart, urgencyChart, timelineChart;
+
+        async function loadAnalytics() {
+            try {
+                const data = await apiGet('/analytics');
+                
+                // Update metrics
+                document.getElementById('totalTasks').textContent = data.total_tasks;
+                document.getElementById('completedTasks').textContent = data.completed_tasks;
+                document.getElementById('completionRate').textContent = (data.completion_rate * 100).toFixed(1) + '%';
+                document.getElementById('avgPriority').textContent = data.average_priority_score.toFixed(1);
+                
+                // Priority Distribution Pie Chart
+                if (priorityChart) priorityChart.destroy();
+                priorityChart = new Chart(document.getElementById('priorityChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['High (75+)', 'Medium (50-74)', 'Low (<50)'],
+                        datasets: [{
+                            data: [
+                                data.priority_distribution.high,
+                                data.priority_distribution.medium,
+                                data.priority_distribution.low
+                            ],
+                            backgroundColor: ['#ff6b6b', '#ffd93d', '#6bcf7f']
+                        }]
+                    },
+                    options: { responsive: true }
+                });
+                
+                // Urgency Bar Chart
+                if (urgencyChart) urgencyChart.destroy();
+                urgencyChart = new Chart(document.getElementById('urgencyChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['1', '2', '3', '4', '5'],
+                        datasets: [{
+                            label: 'Tasks',
+                            data: [
+                                data.urgency_distribution['1'],
+                                data.urgency_distribution['2'],
+                                data.urgency_distribution['3'],
+                                data.urgency_distribution['4'],
+                                data.urgency_distribution['5']
+                            ],
+                            backgroundColor: '#4ecdc4'
+                        }]
+                    },
+                    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+                });
+                
+                // Timeline Line Chart
+                const timelineData = Object.entries(data.creation_timeline).sort();
+                if (timelineChart) timelineChart.destroy();
+                timelineChart = new Chart(document.getElementById('timelineChart'), {
+                    type: 'line',
+                    data: {
+                        labels: timelineData.map(d => d[0]),
+                        datasets: [{
+                            label: 'Tasks Created',
+                            data: timelineData.map(d => d[1]),
+                            borderColor: '#ff6b9d',
+                            backgroundColor: 'rgba(255, 107, 157, 0.1)',
+                            tension: 0.3
+                        }]
+                    },
+                    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+                });
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        loadAnalytics();
+        setInterval(loadAnalytics, 10000);
+    </script>
+</body>
+</html>

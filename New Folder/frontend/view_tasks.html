@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks - AI Task Optimizer</title>
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-brand">🤖 AI Task Optimizer</div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="add_task.html">Add Task</a></li>
+                <li><a href="view_tasks.html">Tasks</a></li>
+                <li><a href="recommendations.html">Recommendations</a></li>
+                <li><a href="schedule.html">Schedule</a></li>
+                <li><a href="analytics.html">Analytics</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="tasks-section">
+            <h1>📋 All Tasks</h1>
+            <p>Your tasks sorted by priority score</p>
+            
+            <table class="tasks-table">
+                <thead>
+                    <tr>
+                        <th>Priority</th>
+                        <th>Title</th>
+                        <th>Urgency</th>
+                        <th>Time (h)</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksBody">
+                    <tr><td colspan="6" style="text-align: center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="static/js/main.js"></script>
+    <script>
+        async function loadTasks() {
+            try {
+                const response = await apiGet('/tasks');
+                const tbody = document.getElementById('tasksBody');
+                
+                if (response.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No tasks yet. Create one!</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = response.map(task => `
+                    <tr>
+                        <td><strong>${task.priority_score.toFixed(1)}</strong></td>
+                        <td>${task.title}</td>
+                        <td>${task.urgency}/5</td>
+                        <td>${task.estimated_time_hours}</td>
+                        <td>${task.completed ? '✅ Done' : '⏳ Pending'}</td>
+                        <td>${new Date(task.created_at).toLocaleDateString()}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('tasksBody').innerHTML = `<tr><td colspan="6" style="color: red;">Error: ${error.message}</td></tr>`;
+            }
+        }
+
+        loadTasks();
+        setInterval(loadTasks, 5000);
+    </script>
+</body>
+</html>

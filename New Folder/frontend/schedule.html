@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule - AI Task Optimizer</title>
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-brand">🤖 AI Task Optimizer</div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="add_task.html">Add Task</a></li>
+                <li><a href="view_tasks.html">Tasks</a></li>
+                <li><a href="recommendations.html">Recommendations</a></li>
+                <li><a href="schedule.html">Schedule</a></li>
+                <li><a href="analytics.html">Analytics</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="schedule-section">
+            <h1>📅 Optimized Schedule</h1>
+            
+            <button onclick="optimizeSchedule()" class="btn btn-primary">Generate Schedule</button>
+            
+            <div id="scheduleResult" style="margin-top: 20px;"></div>
+            
+            <div class="schedule-controls" style="margin-top:18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <label style="font-weight:600;">Zoom:</label>
+                <input id="ganttZoom" type="range" min="0.5" max="2" step="0.1" value="1" style="width:200px;" oninput="setGanttZoom(this.value)">
+                <button class="btn btn-secondary" onclick="exportGanttCSV()">Export CSV</button>
+                <button class="btn btn-secondary" onclick="exportGanttJSON()">Export JSON</button>
+                <button class="btn btn-secondary" onclick="exportGanttPNG()">Export PNG</button>
+            </div>
+            
+            <div id="ganttArea" style="margin-top: 30px;">
+                <h2>Gantt Chart</h2>
+                <div id="ganttContainer"></div>
+            </div>
+            
+            <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+            <!-- Frappe Gantt (lightweight gantt with drag support) -->
+            <link rel="stylesheet" href="https://unpkg.com/frappe-gantt/dist/frappe-gantt.css">
+            <script src="https://unpkg.com/frappe-gantt/dist/frappe-gantt.min.js"></script>
+        </section>
+    </main>
+
+    <script src="static/js/main.js"></script>
+    <script>
+        async function optimizeSchedule() {
+            try {
+                const response = await apiPost('/optimize', {});
+                
+                let html = `<div class="schedule-info">
+                    <p><strong>Total Tasks:</strong> ${response.total_tasks}</p>
+                    <p><strong>Scheduled:</strong> ${response.scheduled_items}</p>
+                </div>`;
+                
+                if (response.schedule.length > 0) {
+                    html += '<table class="schedule-table"><thead><tr><th>Task</th><th>Start</th><th>End</th></tr></thead><tbody>';
+                    response.schedule.forEach(item => {
+                        const start = new Date(item.scheduled_start).toLocaleString();
+                        const end = new Date(item.scheduled_end).toLocaleString();
+                        html += `<tr><td>${item.title}</td><td>${start}</td><td>${end}</td></tr>`;
+                    });
+                    html += '</tbody></table>';
+                } else {
+                    html += '<p>No tasks to schedule</p>';
+                }
+                
+                document.getElementById('scheduleResult').innerHTML = html;
+                // draw gantt
+                if (response.schedule.length > 0 && typeof drawGantt === 'function') {
+                    drawGantt(response.schedule, document.getElementById('ganttContainer'));
+                } else {
+                    document.getElementById('ganttContainer').innerHTML = '';
+                }
+            } catch (error) {
+                document.getElementById('scheduleResult').innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

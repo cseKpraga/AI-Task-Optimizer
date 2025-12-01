@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendations - AI Task Optimizer</title>
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-brand">🤖 AI Task Optimizer</div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="add_task.html">Add Task</a></li>
+                <li><a href="view_tasks.html">Tasks</a></li>
+                <li><a href="recommendations.html">Recommendations</a></li>
+                <li><a href="schedule.html">Schedule</a></li>
+                <li><a href="analytics.html">Analytics</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="recommendation-section">
+            <h1>🎯 Get Recommendations</h1>
+            
+            <div class="search-box">
+                <input type="text" id="searchQuery" placeholder="Describe your task...">
+                <button onclick="getRecommendations()" class="btn btn-primary">Get Recommendations</button>
+            </div>
+
+            <div id="results" style="margin-top: 20px;"></div>
+        </section>
+    </main>
+
+    <script src="static/js/main.js"></script>
+    <script>
+        async function getRecommendations() {
+            const query = document.getElementById('searchQuery').value;
+            if (!query) {
+                alert('Please enter a task description');
+                return;
+            }
+
+            try {
+                const response = await apiGet(`/recommend?text=${encodeURIComponent(query)}`);
+                
+                let html = '<div class="results-container">';
+                
+                // TF-IDF Results
+                html += '<h3>📚 Similar Tasks (TF-IDF)</h3>';
+                if (response.tfidf_recommendations.length > 0) {
+                    html += '<ul>';
+                    response.tfidf_recommendations.forEach(rec => {
+                        html += `<li><strong>${rec.task}</strong> (Match: ${(rec.similarity_score * 100).toFixed(1)}%)</li>`;
+                    });
+                    html += '</ul>';
+                } else {
+                    html += '<p>No similar tasks found</p>';
+                }
+                
+                // AI Suggestions
+                html += '<h3>💡 AI Suggestions</h3>';
+                html += '<ul>';
+                response.ai_suggestions.forEach(sug => {
+                    html += `<li>${sug}</li>`;
+                });
+                html += '</ul>';
+                
+                // Suggested Subtasks
+                html += '<h3>✅ Suggested Subtasks</h3>';
+                html += '<ul>';
+                response.suggested_subtasks.forEach(subtask => {
+                    html += `<li>${subtask}</li>`;
+                });
+                html += '</ul>';
+                
+                html += '<p><strong>Complexity:</strong> ' + response.complexity + '</p>';
+                html += '</div>';
+                
+                document.getElementById('results').innerHTML = html;
+            } catch (error) {
+                document.getElementById('results').innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+            }
+        }
+
+        document.getElementById('searchQuery').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') getRecommendations();
+        });
+    </script>
+</body>
+</html>
